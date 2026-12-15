@@ -1,3 +1,4 @@
+import Link from "next/link";
 
 export default function Home() {
   return (
@@ -12,14 +13,20 @@ export default function Home() {
         Make better decisions.
       </p>
 
-      <div className="mt-8 flex gap-4">
-        <button className="rounded-lg bg-blue-600 px-6 py-3 font-semibold">
+      <div className="mt-8 flex flex-wrap justify-center gap-4">
+        <Link
+          href="/professionals"
+          className="rounded-lg bg-blue-600 hover:bg-blue-500 px-6 py-3 font-semibold transition"
+        >
           Find a Professional
-        </button>
+        </Link>
 
-        <button className="rounded-lg border border-slate-600 px-6 py-3 font-semibold">
+        <Link
+          href="/join"
+          className="rounded-lg border border-slate-600 hover:border-slate-400 px-6 py-3 font-semibold transition"
+        >
           Join as a Professional
-        </button>
+        </Link>
       </div>
 
       <p className="mt-12 text-sm text-slate-500">
