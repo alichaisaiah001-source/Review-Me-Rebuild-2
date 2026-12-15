@@ -2,41 +2,12 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-
-const SAMPLE_PROFESSIONALS = [
-  {
-    id: '1',
-    name: 'Adebayo Ogunlesi',
-    role: 'Electrical Engineer',
-    location: 'Ijebu Ode',
-    rating: 4.9,
-    reviews: 24,
-    bio: 'Residential and commercial wiring, solar inverter installations, and fault diagnostics.',
-  },
-  {
-    id: '2',
-    name: 'Chidinma Okafor',
-    role: 'UI/UX & Web Designer',
-    location: 'Lagos',
-    rating: 4.8,
-    reviews: 19,
-    bio: 'Clean, fast websites and mobile app interfaces for growing businesses.',
-  },
-  {
-    id: '3',
-    name: 'Tunde Bakare',
-    role: 'Plumbing & Water Systems',
-    location: 'Ibadan',
-    rating: 4.7,
-    reviews: 15,
-    bio: 'Borehole maintenance, pipe fitting, and emergency leak repairs.',
-  },
-];
+import { PROFESSIONALS } from '../data/professionals';
 
 export default function ProfessionalsPage() {
   const [query, setQuery] = useState('');
 
-  const filtered = SAMPLE_PROFESSIONALS.filter(
+  const filtered = PROFESSIONALS.filter(
     (pro) =>
       pro.name.toLowerCase().includes(query.toLowerCase()) ||
       pro.role.toLowerCase().includes(query.toLowerCase()) ||
@@ -60,7 +31,7 @@ export default function ProfessionalsPage() {
 
         <h1 className="text-3xl font-bold">Find a Professional</h1>
         <p className="mt-2 text-slate-400">
-          Search verified professionals by name, skill, or location.
+          Tap any professional to view their profile, contact, and honest reviews.
         </p>
 
         <input
@@ -78,9 +49,10 @@ export default function ProfessionalsPage() {
             </p>
           ) : (
             filtered.map((pro) => (
-              <div
+              <Link
                 key={pro.id}
-                className="rounded-xl bg-slate-900 border border-slate-800 p-5"
+                href={`/professionals/${pro.id}`}
+                className="block rounded-xl bg-slate-900 border border-slate-800 hover:border-blue-500 p-5 transition"
               >
                 <div className="flex items-start justify-between">
                   <div>
@@ -90,11 +62,14 @@ export default function ProfessionalsPage() {
                     </p>
                   </div>
                   <span className="rounded-md bg-slate-800 px-2.5 py-1 text-sm font-medium text-amber-400">
-                    ★ {pro.rating} ({pro.reviews})
+                    ★ {pro.rating} ({pro.reviewsCount})
                   </span>
                 </div>
                 <p className="mt-3 text-sm text-slate-300">{pro.bio}</p>
-              </div>
+                <p className="mt-3 text-xs font-medium text-blue-400">
+                  View profile & reviews →
+                </p>
+              </Link>
             ))
           )}
         </div>
