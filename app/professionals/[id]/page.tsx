@@ -1,8 +1,14 @@
 'use client';
 
-import { useState, use } from 'react';
+import { useEffect, useState, use } from 'react';
 import Link from 'next/link';
-import { PROFESSIONALS, Review } from '../../data/professionals';
+import {
+  DbProfessional,
+  DbReview,
+  getProfessionalById,
+  getReviewsForProfessional,
+  createReview,
+} from '../../lib/supabase';
 
 export default function ProfessionalProfilePage({
   params,
@@ -10,14 +16,36 @@ export default function ProfessionalProfilePage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = use(params);
-  const professional = PROFESSIONALS.find((p) => p.id === id);
 
-  const [reviews, setReviews] = useState<Review[]>(
-    professional ? professional.reviews : []
-  );
+  const [professional, setProfessional] = useState<DbProfessional | null>(null);
+  const [reviews, setReviews] = useState<DbReview[]>([]);
+  const [loading, setLoading] = useState(true);
+
   const [author, setAuthor] = useState('');
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    async function loadData() {
+      const [proData, reviewData] = await Promise.all([
+        getProfessionalById(id),
+        getReviewsForProfessional(id),
+      ]);
+      setProfessional(proData);
+      setReviews(reviewData);
+      setLoading(false);
+    }
+    loadData();
+  }, [id]);
+
+  if (loading) {
+    return (
+      <main className="min-h-screen bg-slate-950 text-white p-6 flex items-center justify-center">
+        <p className="text-slate-400">Loading profile...</p>
+      </main>
+    );
+  }
 
   if (!professional) {
     return (
@@ -38,24 +66,28 @@ export default function ProfessionalProfilePage({
       ? (
           reviews.reduce((sum, item) => sum + item.rating, 0) / reviews.length
         ).toFixed(1)
-      : professional.rating.toFixed(1);
+      : 'New';
 
-  function handleAddReview(e: React.FormEvent) {
+  async function handleAddReview(e: React.FormEvent) {
     e.preventDefault();
     if (!author.trim() || !comment.trim()) return;
+    setSubmitting(true);
 
-    const newReview: Review = {
-      id: Date.now().toString(),
+    const saved = await createReview({
+      professional_id: id,
       author: author.trim(),
       rating,
       comment: comment.trim(),
-      date: 'Just now',
-    };
+    });
 
-    setReviews([newReview, ...reviews]);
-    setAuthor('');
-    setRating(5);
-    setComment('');
+    setSubmitting(false);
+
+    if (saved) {
+      setReviews([saved, ...reviews]);
+      setAuthor('');
+      setRating(5);
+      setComment('');
+    }
   }
 
   const cleanPhone = professional.phone.replace(/[^0-9]/g, '');
@@ -161,9 +193,10 @@ export default function ProfessionalProfilePage({
 
           <button
             type="submit"
-            className="w-full rounded-lg bg-blue-600 hover:bg-blue-500 py-3 font-semibold transition"
+            disabled={submitting}
+            className="w-full rounded-lg bg-blue-600 hover:bg-blue-500 disabled:opacity-50 py-3 font-semibold transition"
           >
-            Submit Review
+            {submitting ? 'Submitting...' : 'Submit Review'}
           </button>
         </form>
 
@@ -173,26 +206,34 @@ export default function ProfessionalProfilePage({
             Client Reviews ({reviews.length})
           </h2>
 
-          <div className="space-y-4">
-            {reviews.map((rev) => (
-              <div
-                key={rev.id}
-                className="rounded-xl bg-slate-900 border border-slate-800 p-5"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-semibold text-sm">{rev.author}</span>
-                  <span className="text-xs text-slate-500">{rev.date}</span>
+          {reviews.length === 0 ? (
+            <p className="text-sm text-slate-400">
+              No reviews yet. Be the first to review {professional.name}!
+            </p>
+          ) : (
+            <div className="space-y-4">
+              {reviews.map((rev) => (
+                <div
+                  key={rev.id}
+                  className="rounded-xl bg-slate-900 border border-slate-800 p-5"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold text-sm">{rev.author}</span>
+                    <span className="text-xs text-slate-500">
+                      {new Date(rev.created_at).toLocaleDateString()}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-amber-400 text-sm">
+                    {'★'.repeat(rev.rating)}
+                    <span className="text-slate-700">
+                      {'★'.repeat(5 - rev.rating)}
+                    </span>
+                  </p>
+                  <p className="mt-2 text-sm text-slate-300">{rev.comment}</p>
                 </div>
-                <p className="mt-1 text-amber-400 text-sm">
-                  {'★'.repeat(rev.rating)}
-                  <span className="text-slate-700">
-                    {'★'.repeat(5 - rev.rating)}
-                  </span>
-                </p>
-                <p className="mt-2 text-sm text-slate-300">{rev.comment}</p>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </main>
