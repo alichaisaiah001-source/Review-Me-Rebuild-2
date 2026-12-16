@@ -20,7 +20,7 @@ export default function JoinPage() {
     setLoading(true);
     setError('');
 
-    const created = await createProfessional({
+    const { data: created, error: saveError } = await createProfessional({
       name: name.trim(),
       role: role.trim(),
       location: location.trim(),
@@ -30,8 +30,8 @@ export default function JoinPage() {
 
     setLoading(false);
 
-    if (!created) {
-      setError('Could not save profile. Check your Supabase table permissions (RLS) and try again.');
+    if (saveError || !created) {
+      setError(saveError || 'Could not save profile.');
       return;
     }
 
@@ -51,7 +51,7 @@ export default function JoinPage() {
         </p>
 
         {error && (
-          <p className="mt-4 rounded-lg bg-red-500/10 border border-red-500/40 p-3 text-sm text-red-400">
+          <p className="mt-4 rounded-lg bg-red-500/10 border border-red-500/40 p-3 text-sm text-red-400 break-words">
             {error}
           </p>
         )}
