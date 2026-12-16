@@ -1,78 +1,130 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { PROFESSIONALS } from '../data/professionals';
+import { createProfessional } from '../lib/supabase';
 
-export default function ProfessionalsPage() {
-  const [query, setQuery] = useState('');
+export default function JoinPage() {
+  const router = useRouter();
+  const [name, setName] = useState('');
+  const [role, setRole] = useState('');
+  const [location, setLocation] = useState('');
+  const [phone, setPhone] = useState('');
+  const [bio, setBio] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
 
-  const filtered = PROFESSIONALS.filter(
-    (pro) =>
-      pro.name.toLowerCase().includes(query.toLowerCase()) ||
-      pro.role.toLowerCase().includes(query.toLowerCase()) ||
-      pro.location.toLowerCase().includes(query.toLowerCase())
-  );
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setLoading(true);
+    setError('');
+
+    const created = await createProfessional({
+      name: name.trim(),
+      role: role.trim(),
+      location: location.trim(),
+      phone: phone.trim(),
+      bio: bio.trim(),
+    });
+
+    setLoading(false);
+
+    if (!created) {
+      setError('Could not save profile. Check your Supabase table permissions (RLS) and try again.');
+      return;
+    }
+
+    router.push(`/professionals/${created.id}`);
+  }
 
   return (
     <main className="min-h-screen bg-slate-950 text-white p-6">
-      <div className="max-w-2xl mx-auto">
-        <div className="flex items-center justify-between mb-6">
-          <Link href="/" className="text-sm text-slate-400 hover:text-white">
-            ← Back Home
-          </Link>
-          <Link
-            href="/join"
-            className="text-sm rounded-lg bg-blue-600 px-3 py-1.5 font-medium"
-          >
-            + Join
-          </Link>
-        </div>
+      <div className="max-w-lg mx-auto">
+        <Link href="/" className="text-sm text-slate-400 hover:text-white">
+          ← Back Home
+        </Link>
 
-        <h1 className="text-3xl font-bold">Find a Professional</h1>
+        <h1 className="mt-6 text-3xl font-bold">Join as a Professional</h1>
         <p className="mt-2 text-slate-400">
-          Tap any professional to view their profile, contact, and honest reviews.
+          Create your public profile so clients can find you and leave verified reviews.
         </p>
 
-        <input
-          type="text"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search e.g. Electrician, Designer, Lagos..."
-          className="mt-6 w-full rounded-lg bg-slate-900 border border-slate-700 px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:border-blue-500"
-        />
+        {error && (
+          <p className="mt-4 rounded-lg bg-red-500/10 border border-red-500/40 p-3 text-sm text-red-400">
+            {error}
+          </p>
+        )}
 
-        <div className="mt-6 space-y-4">
-          {filtered.length === 0 ? (
-            <p className="text-slate-400 text-center py-8">
-              No professionals match "{query}".
-            </p>
-          ) : (
-            filtered.map((pro) => (
-              <Link
-                key={pro.id}
-                href={`/professionals/${pro.id}`}
-                className="block rounded-xl bg-slate-900 border border-slate-800 hover:border-blue-500 p-5 transition"
-              >
-                <div className="flex items-start justify-between">
-                  <div>
-                    <h2 className="text-lg font-semibold">{pro.name}</h2>
-                    <p className="text-sm text-blue-400">
-                      {pro.role} • {pro.location}
-                    </p>
-                  </div>
-                  <span className="rounded-md bg-slate-800 px-2.5 py-1 text-sm font-medium text-amber-400">
-                    ★ {pro.rating} ({pro.reviewsCount})
-                  </span>
-                </div>
-                <p className="mt-3 text-sm text-slate-300">{pro.bio}</p>
-                <p className="mt-3 text-xs font-medium text-blue-400">
-                  View profile & reviews →
-                </p>
-              </Link>
-            ))
-          )}
-        </div>
+        <form onSubmit={handleSubmit} className="mt-8 space-y-4">
+          <div>
+            <label className="block text-sm text-slate-300 mb-1">Full Name</label>
+            <input
+              required
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="e.g. Adebayo Ogunlesi"
+              className="w-full rounded-lg bg-slate-900 border border-slate-700 px-4 py-3 text-white focus:outline-none focus:border-blue-500"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm text-slate-300 mb-1">Profession / Skill</label>
+            <input
+              required
+              type="text"
+              value={role}
+              onChange={(e) => setRole(e.target.value)}
+              placeholder="e.g. Electrical Engineer, Plumber, Tailor"
+              className="w-full rounded-lg bg-slate-900 border border-slate-700 px-4 py-3 text-white focus:outline-none focus:border-blue-500"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm text-slate-300 mb-1">City / Area</label>
+            <input
+              required
+              type="text"
+              value={location}
+              onChange={(e) => setLocation(e.target.value)}
+              placeholder="e.g. Ijebu Ode, Lagos, Ibadan"
+              className="w-full rounded-lg bg-slate-900 border border-slate-700 px-4 py-3 text-white focus:outline-none focus:border-blue-500"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm text-slate-300 mb-1">WhatsApp / Phone Number</label>
+            <input
+              required
+              type="tel"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="e.g. +2348012345678"
+              className="w-full rounded-lg bg-slate-900 border border-slate-700 px-4 py-3 text-white focus:outline-none focus:border-blue-500"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm text-slate-300 mb-1">Short Bio & Services</label>
+            <textarea
+              required
+              rows={3}
+              value={bio}
+              onChange={(e) => setBio(e.target.value)}
+              placeholder="Describe what you do best..."
+              className="w-full rounded-lg bg-slate-900 border border-slate-700 px-4 py-3 text-white focus:outline-none focus:border-blue-500"
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full rounded-lg bg-blue-600 hover:bg-blue-500 disabled:opacity-50 py-3 font-semibold transition"
+          >
+            {loading ? 'Creating Profile...' : 'Create My Profile'}
+          </button>
+        </form>
       </div>
     </main>
   );
