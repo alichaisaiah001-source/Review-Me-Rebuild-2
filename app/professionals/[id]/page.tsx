@@ -25,6 +25,8 @@ export default function ProfessionalProfilePage({
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState('');
   const [submitting, setSubmitting] = useState(false);
+    const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
 
   useEffect(() => {
     async function loadData() {
@@ -73,7 +75,7 @@ export default function ProfessionalProfilePage({
     if (!author.trim() || !comment.trim()) return;
     setSubmitting(true);
 
-    const saved = await createReview({
+    const { data: saved, error: submitError } = await createReview({
       professional_id: id,
       author: author.trim(),
       rating,
@@ -82,12 +84,16 @@ export default function ProfessionalProfilePage({
 
     setSubmitting(false);
 
-    if (saved) {
-      setReviews([saved, ...reviews]);
-      setAuthor('');
-      setRating(5);
-      setComment('');
+    if (submitError || !saved) {
+      setErrorMsg(submitError || 'Could not submit review.');
+      return;
     }
+
+    setReviews([saved, ...reviews]);
+    setAuthor('');
+    setRating(5);
+    setComment('');
+
   }
 
   const cleanPhone = professional.phone.replace(/[^0-9]/g, '');
@@ -190,6 +196,9 @@ export default function ProfessionalProfilePage({
               className="w-full rounded-lg bg-slate-950 border border-slate-700 px-4 py-2.5 text-white focus:outline-none focus:border-blue-500"
             />
           </div>
+              {errorMsg && (
+                <p className="mb-3 text-sm text-red-400">{errorMsg}</p>
+              )}
 
           <button
             type="submit"
