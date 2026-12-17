@@ -97,14 +97,31 @@ export async function createReview(input: {
   author: string;
   rating: number;
   comment: string;
-}): Promise<DbReview | null> {
-  if (!SUPABASE_URL || !SUPABASE_KEY) return null;
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/reviews`, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify(input),
-  });
-  if (!res.ok) return null;
-  const data = await res.json();
-  return data[0] || null;
+}): Promise<{ data: DbReview | null; error: string | null }> {
+  if (!SUPABASE_URL || !SUPABASE_KEY) {
+    return {
+      data: null,
+      error: 'Missing NEXT_PUBLIC_SUPABASE_URL or NEXT_PUBLIC_SUPABASE_ANON_KEY in Vercel.',
+    };
+  }
+
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/reviews`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(input),
+    });
+
+    if (!res.ok) {
+      const errText = await res.text();
+      return { data: null, error: `Supabase (${res.status}): ${errText}` };
+    }
+
+    const data = await res.json();
+    return { data: data[0] || null, error: null };
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Network error';
+    return { data: null, error: `Request failed: ${message}` };
+  }
 }
+
