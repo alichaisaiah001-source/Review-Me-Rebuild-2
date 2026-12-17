@@ -15,12 +15,12 @@ export default function JoinPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  async function handleSubmit(e: React.FormEvent) {
+    async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
     setError('');
 
-    const created = await createProfessional({
+    const { data, error: saveError } = await createProfessional({
       name: name.trim(),
       role: role.trim(),
       location: location.trim(),
@@ -30,13 +30,18 @@ export default function JoinPage() {
 
     setLoading(false);
 
-    if (!created) {
-      setError('Could not save profile. Check your Supabase table permissions (RLS) and try again.');
+    if (saveError || !data) {
+      setError(
+        saveError ||
+          'Could not save profile. Check your Supabase table permissions (RLS) and try again.'
+      );
       return;
     }
 
-    router.push(`/professionals/${created.id}`);
+    router.push(`/professionals/${data.id}`);
   }
+
+  
 
   return (
     <main className="min-h-screen bg-slate-950 text-white p-6">
